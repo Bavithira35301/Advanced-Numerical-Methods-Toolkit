@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Power Method — Eigenvalue Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --text: #e8e8f0;
+    --muted: #5a5a78;
+    --success: #00ff88;
+    --grid: #1a1a28;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--grid) 39px, var(--grid) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--grid) 39px, var(--grid) 40px);
+    pointer-events: none;
+    opacity: 0.4;
+    z-index: 0;
+  }
+
+  .hero {
+    position: relative;
+    z-index: 1;
+    padding: 60px 40px 30px;
+    text-align: center;
+  }
+
+  .hero-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.1s forwards;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 5vw, 4rem);
+    line-height: 1;
+    letter-spacing: -2px;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.2s forwards;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.3s forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px 24px 60px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 28px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s 0.4s both;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .controls-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  select, input[type="number"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 10px 14px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  select:focus, input[type="number"]:focus { border-color: var(--accent); }
+  select { cursor: pointer; min-width: 100px; }
+
+  .btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 11px 24px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  .btn-outline:hover { background: rgba(0,229,255,0.08); }
+
+  .matrix-wrap {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+
+  .matrix-section { }
+  .matrix-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  #matrix-grid {
+    display: grid;
+    gap: 6px;
+  }
+
+  .matrix-cell {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 10px;
+    text-align: center;
+    border-radius: 2px;
+    outline: none;
+    width: 74px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .matrix-cell:focus { border-color: var(--accent); background: rgba(0,229,255,0.04); }
+
+  #vector-display {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .vec-fixed {
+    background: rgba(0,229,255,0.06);
+    border: 1px solid rgba(0,229,255,0.25);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 10px;
+    text-align: center;
+    border-radius: 2px;
+    width: 74px;
+    letter-spacing: 1px;
+  }
+
+  .vec-note {
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  th {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 10px 14px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(30,30,46,0.6);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  .row-zero td { color: var(--muted); }
+  .row-final { background: rgba(0,255,136,0.04); }
+  .row-final td:first-child { color: var(--success); font-weight: 700; }
+
+  td.lambda-col { color: var(--accent); font-weight: 700; }
+
+  /* Result */
+  .result-box {
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    padding: 24px 32px;
+    display: flex;
+    gap: 48px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-box::before {
+    content: 'λ';
+    position: absolute;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Syne', sans-serif;
+    font-size: 90px;
+    font-weight: 800;
+    color: var(--accent);
+    opacity: 0.05;
+    pointer-events: none;
+  }
+
+  .result-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .result-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.2rem;
+    color: var(--accent);
+    letter-spacing: -1px;
+  }
+
+  .eigenvec-list {
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+    line-height: 2;
+    color: var(--text);
+  }
+
+  .error-msg {
+    color: var(--accent2);
+    font-size: 12px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--accent2);
+    background: rgba(255,107,53,0.06);
+    border-radius: 2px;
+  }
+
+  .hidden { display: none !important; }
+  .animate-in { animation: fadeUp 0.5s both; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-label">Numerical Linear Algebra</div>
+  <h1>Power <span>Method</span></h1>
+  <p class="subtitle">Dominant Eigenvalue & Eigenvector Calculator</p>
+</div>
+
+<div class="container">
+
+  <!-- Config Card -->
+  <div class="card">
+    <div class="card-title">Configuration</div>
+    <div class="controls-row">
+      <div class="field">
+        <label>Matrix Size (n×n)</label>
+        <select id="size-select" onchange="buildMatrix()">
+          <option value="2">2 × 2</option>
+          <option value="3" selected>3 × 3</option>
+          <option value="4">4 × 4</option>
+          <option value="5">5 × 5</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Number of Iterations</label>
+        <input type="number" id="max-iter" value="5" min="1" max="100" style="width:140px">
+      </div>
+      <button class="btn btn-outline" onclick="loadExample()">Load Example</button>
+      <button class="btn btn-outline" onclick="clearMatrix()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Matrix Input Card -->
+  <div class="card" style="animation-delay:0.5s">
+    <div class="card-title">Input Matrix & Initial Vector</div>
+    <div class="matrix-wrap">
+      <div class="matrix-section">
+        <div class="matrix-label">Matrix A</div>
+        <div id="matrix-grid"></div>
+      </div>
+      <div class="matrix-section">
+        <div class="matrix-label">Initial Vector x₀</div>
+        <div id="vector-display"></div>
+        <div class="vec-note">Fixed: [1.0, 0.0, 0.0, …]</div>
+      </div>
+    </div>
+    <button class="btn" onclick="compute()">▶ Compute Eigenvalue</button>
+    <div id="error-box" class="error-msg hidden"></div>
+  </div>
+
+  <!-- Results Card -->
+  <div id="results-card" class="card hidden">
+    <div class="card-title">Result</div>
+    <div class="result-box">
+      <div>
+        <div class="result-label">Dominant Eigenvalue λ</div>
+        <div class="result-value" id="res-eigenvalue">—</div>
+      </div>
+      <div>
+        <div class="result-label">Iterations</div>
+        <div class="result-value" id="res-iterations" style="color:var(--text);font-size:1.6rem">—</div>
+      </div>
+      <div>
+        <div class="result-label">Eigenvector (normalized)</div>
+        <div class="eigenvec-list" id="res-eigenvector">—</div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px">
+      <div class="card-title">Iteration Table</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="table-head"></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let n = 3;
+
+function buildMatrix() {
+  n = parseInt(document.getElementById('size-select').value);
+  const mg = document.getElementById('matrix-grid');
+  const vd = document.getElementById('vector-display');
+  mg.style.gridTemplateColumns = `repeat(${n}, 74px)`;
+  mg.innerHTML = '';
+  vd.innerHTML = '';
+
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.className = 'matrix-cell';
+      inp.id = `a${i}${j}`;
+      inp.step = 'any';
+      inp.placeholder = '0';
+      mg.appendChild(inp);
+    }
+    const vb = document.createElement('div');
+    vb.className = 'vec-fixed';
+    vb.textContent = i === 0 ? '1.0000' : '0.0000';
+    vd.appendChild(vb);
+  }
+
+  document.getElementById('results-card').classList.add('hidden');
+}
+
+function getMatrix() {
+  return Array.from({length: n}, (_, i) =>
+    Array.from({length: n}, (_, j) =>
+      parseFloat(document.getElementById(`a${i}${j}`).value) || 0
+    )
+  );
+}
+
+function matVec(A, x) {
+  return A.map(row => row.reduce((s, a, j) => s + a * x[j], 0));
+}
+
+function normInf(x) { return Math.max(...x.map(Math.abs)); }
+function scaleVec(x, s) { return x.map(v => v / s); }
+
+function d(val, places = 4) {
+  return Number(val.toFixed(places)).toFixed(places);
+}
+
+function loadExample() {
+  n = 3;
+  document.getElementById('size-select').value = '3';
+  document.getElementById('max-iter').value = '5';
+  buildMatrix();
+  [[2,1,0],[1,3,1],[0,1,2]].forEach((row, i) =>
+    row.forEach((v, j) => { document.getElementById(`a${i}${j}`).value = v; })
+  );
+}
+
+function clearMatrix() {
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++)
+      document.getElementById(`a${i}${j}`).value = '';
+  document.getElementById('results-card').classList.add('hidden');
+}
+
+function showError(msg) {
+  const b = document.getElementById('error-box');
+  b.textContent = msg;
+  b.classList.remove('hidden');
+}
+
+function hideError() { document.getElementById('error-box').classList.add('hidden'); }
+
+function compute() {
+  hideError();
+  const A = getMatrix();
+  if (A.flat().every(v => v === 0)) { showError('Matrix cannot be all zeros.'); return; }
+
+  const maxIter = parseInt(document.getElementById('max-iter').value) || 5;
+
+  // Initial vector: [1, 0, 0, ...]
+  let x = Array.from({length: n}, (_, i) => i === 0 ? 1 : 0);
+  let lambda = 0;
+
+  // history[0] = initial state (k=0, no y, no lambda)
+  const history = [{ iter: 0, y: null, lambda: null, x: [...x] }];
+
+  for (let k = 1; k <= maxIter; k++) {
+    const y = matVec(A, x);
+    lambda = normInf(y);
+    if (lambda === 0) { showError('Zero vector encountered. Check your matrix.'); return; }
+    x = scaleVec(y, lambda);
+    history.push({ iter: k, y: [...y], lambda, x: [...x] });
+  }
+
+  displayResults(lambda, x, history);
+}
+
+function displayResults(lambda, eigenvec, history) {
+  document.getElementById('res-eigenvalue').textContent = d(lambda, 4);
+  document.getElementById('res-iterations').textContent = history.length - 1;
+  document.getElementById('res-eigenvector').innerHTML =
+    eigenvec.map((v, i) => `x<sub>${i+1}</sub> = ${d(v, 4)}`).join('<br>');
+
+  // Build table header: k | y1..yn | λ | x1..xn
+  const head = document.getElementById('table-head');
+  const body = document.getElementById('table-body');
+  head.innerHTML = '';
+  body.innerHTML = '';
+
+  const addTh = (txt) => {
+    const th = document.createElement('th');
+    th.innerHTML = txt;
+    head.appendChild(th);
+  };
+
+  addTh('k');
+  for (let i = 1; i <= n; i++) addTh(`y<sub>${i}</sub>`);
+  addTh('λ = max|y|');
+  for (let i = 1; i <= n; i++) addTh(`x<sub>${i}</sub> = y<sub>${i}</sub>/λ`);
+
+  history.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    if (idx === 0) tr.className = 'row-zero';
+    if (idx === history.length - 1) tr.className = 'row-final';
+
+    const addTd = (val, cls = '') => {
+      const td = document.createElement('td');
+      td.innerHTML = val;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    };
+
+    addTd(row.iter);
+
+    if (idx === 0) {
+      for (let i = 0; i < n; i++) addTd('—');
+      addTd('—');
+      for (let i = 0; i < n; i++) addTd(d(row.x[i], 4));
+    } else {
+      for (let i = 0; i < n; i++) addTd(d(row.y[i], 4));
+      addTd(d(row.lambda, 4), 'lambda-col');
+      for (let i = 0; i < n; i++) addTd(d(row.x[i], 4));
+    }
+
+    body.appendChild(tr);
+  });
+
+  const rc = document.getElementById('results-card');
+  rc.classList.remove('hidden');
+  rc.classList.add('animate-in');
+  rc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+buildMatrix();
+</script>
+</body>
+</html>
+<a href="index.html">Home</a>
+<a href="rk_method.html">RK 4th Order</a>
+<a href="gauss-elimination.html">Gauss Elimination</a>

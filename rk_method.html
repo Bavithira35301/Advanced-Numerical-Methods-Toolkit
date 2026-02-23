@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Runge-Kutta Method Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 5px;
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .input-group input, .input-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .equation-input {
+            grid-column: 1 / -1;
+        }
+
+        .equation-input input {
+            width: 100%;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .calculate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .clear-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .clear-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 30px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: center;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        tbody tr:hover {
+            background: #e9ecef;
+        }
+
+        .example-equations {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .example-equations h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .example-equations p {
+            margin: 5px 0;
+            color: #856404;
+            font-family: 'Courier New', monospace;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .step-box {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .step-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .step-box .step-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .calculation-line {
+            font-family: 'Courier New', monospace;
+            padding: 8px 0;
+            border-left: 3px solid #667eea;
+            padding-left: 15px;
+            margin: 8px 0;
+            background: #f8f9fa;
+            border-radius: 3px;
+        }
+
+        .final-result {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #155724;
+        }
+
+        .formula-box {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .calculation-line {
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 Runge-Kutta Method Calculator</h1>
+            <p>4th Order RK Method for Numerical Integration of Differential Equations</p>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <h3>About the Runge-Kutta Method</h3>
+                <p>The Runge-Kutta method (RK4) is a powerful numerical technique for solving ordinary differential equations (ODEs) of the form <strong>dy/dx = f(x, y)</strong>. It provides highly accurate approximations by evaluating the derivative at multiple points within each step.</p>
+            </div>
+
+            <div class="input-section">
+                <div class="input-group equation-input">
+                    <label>Differential Equation: dy/dx = f(x, y)</label>
+                    <input type="text" id="equation" placeholder="e.g., x + y, x*x - y, sin(x)*y">
+                </div>
+
+                <div class="input-group">
+                    <label>Initial x (x₀)</label>
+                    <input type="number" id="x0" step="0.1" value="0">
+                </div>
+
+                <div class="input-group">
+                    <label>Initial y (y₀)</label>
+                    <input type="number" id="y0" step="0.1" value="1">
+                </div>
+
+                <div class="input-group">
+                    <label>Target x</label>
+                    <input type="number" id="targetX" step="0.1" value="1">
+                </div>
+
+                <div class="input-group">
+                    <label>Step Size (h)</label>
+                    <input type="number" id="h" step="0.01" value="0.2">
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="calculate-btn" onclick="calculate()">Calculate</button>
+                <button class="clear-btn" onclick="clearAll()">Clear</button>
+            </div>
+
+            <div class="example-equations">
+                <h4>Example Equations:</h4>
+                <p><strong>1.</strong> x + y (Simple linear)</p>
+                <p><strong>2.</strong> x*x - y (Quadratic)</p>
+                <p><strong>3.</strong> sin(x) * y (Trigonometric)</p>
+                <p><strong>4.</strong> -2*x*y (Exponential decay)</p>
+                <p><strong>Note:</strong> Use JavaScript math syntax. Available: +, -, *, /, Math.sin(), Math.cos(), Math.exp(), Math.pow(x,n)</p>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="results-section" id="resultsSection">
+                <h2 style="color: #667eea; margin-bottom: 20px;">Results</h2>
+                
+                <div id="stepByStepSolution" style="margin-bottom: 30px;"></div>
+
+                <div class="chart-container">
+                    <canvas id="solutionChart"></canvas>
+                </div>
+
+                <div class="table-container">
+                    <table id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th>Step (n)</th>
+                                <th>x</th>
+                                <th>y</th>
+                                <th>k₁</th>
+                                <th>k₂</th>
+                                <th>k₃</th>
+                                <th>k₄</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart = null;
+
+        function evaluateFunction(equation, x, y) {
+            try {
+                // Create a safe evaluation context
+                const func = new Function('x', 'y', 'Math', `
+                    with (Math) {
+                        return ${equation};
+                    }
+                `);
+                return func(x, y, Math);
+            } catch (error) {
+                throw new Error('Invalid equation format');
+            }
+        }
+
+        function rungeKutta4(f, x0, y0, targetX, h) {
+            const results = [];
+            let x = x0;
+            let y = y0;
+            
+            results.push({
+                n: 0,
+                x: x,
+                y: y,
+                k1: null,
+                k2: null,
+                k3: null,
+                k4: null
+            });
+
+            let n = 1;
+            
+            // Calculate number of steps needed
+            const numSteps = Math.ceil((targetX - x0) / h);
+            
+            for (let i = 0; i < numSteps; i++) {
+                // Calculate the four slopes
+                const k1 = h * f(x, y);
+                const k2 = h * f(x + h/2, y + k1/2);
+                const k3 = h * f(x + h/2, y + k2/2);
+                const k4 = h * f(x + h, y + k3);
+
+                // Update y using weighted average of slopes
+                y = y + (k1 + 2*k2 + 2*k3 + k4) / 6;
+                x = x + h;
+
+                // Prevent floating point errors
+                x = Math.round(x * 1e10) / 1e10;
+
+                results.push({
+                    n: n,
+                    x: x,
+                    y: y,
+                    k1: k1,
+                    k2: k2,
+                    k3: k3,
+                    k4: k4
+                });
+
+                n++;
+
+                // Stop if we've reached or passed the target
+                if (x >= targetX) break;
+            }
+
+            return results;
+        }
+
+        function calculate() {
+            // Hide previous error
+            document.getElementById('errorMessage').classList.remove('show');
+
+            try {
+                // Get input values
+                const equation = document.getElementById('equation').value.trim();
+                const x0 = parseFloat(document.getElementById('x0').value);
+                const y0 = parseFloat(document.getElementById('y0').value);
+                const targetX = parseFloat(document.getElementById('targetX').value);
+                const h = parseFloat(document.getElementById('h').value);
+
+                // Validate inputs
+                if (!equation) {
+                    throw new Error('Please enter a differential equation');
+                }
+
+                if (isNaN(x0) || isNaN(y0) || isNaN(targetX) || isNaN(h)) {
+                    throw new Error('Please enter valid numerical values');
+                }
+
+                if (targetX <= x0) {
+                    throw new Error('Target x must be greater than initial x');
+                }
+
+                if (h <= 0 || h > (targetX - x0)) {
+                    throw new Error('Step size must be positive and less than (target x - x0)');
+                }
+
+                // Create function from equation
+                const f = (x, y) => evaluateFunction(equation, x, y);
+
+                // Test the function
+                f(x0, y0);
+
+                // Perform Runge-Kutta integration
+                const results = rungeKutta4(f, x0, y0, targetX, h);
+
+                // Display results
+                displayResults(results, equation, f);
+
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        function displayResults(results, equation, f) {
+            // Show results section
+            document.getElementById('resultsSection').classList.add('active');
+
+            // Generate step-by-step solution
+            generateStepByStep(results, equation, f);
+
+            // Populate table
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            results.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.n}</td>
+                    <td>${row.x.toFixed(6)}</td>
+                    <td>${row.y.toFixed(6)}</td>
+                    <td>${row.k1 !== null ? row.k1.toFixed(6) : '-'}</td>
+                    <td>${row.k2 !== null ? row.k2.toFixed(6) : '-'}</td>
+                    <td>${row.k3 !== null ? row.k3.toFixed(6) : '-'}</td>
+                    <td>${row.k4 !== null ? row.k4.toFixed(6) : '-'}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Create chart
+            createChart(results);
+
+            // Scroll to results
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function generateStepByStep(results, equation, f) {
+            const container = document.getElementById('stepByStepSolution');
+            container.innerHTML = '';
+
+            // Add formula explanation
+            const formulaBox = document.createElement('div');
+            formulaBox.className = 'formula-box';
+            formulaBox.innerHTML = `
+                <strong>Runge-Kutta 4th Order Formula:</strong><br><br>
+                k₁ = h × f(xₙ, yₙ)<br>
+                k₂ = h × f(xₙ + h/2, yₙ + k₁/2)<br>
+                k₃ = h × f(xₙ + h/2, yₙ + k₂/2)<br>
+                k₄ = h × f(xₙ + h, yₙ + k₃)<br><br>
+                yₙ₊₁ = yₙ + (k₁ + 2k₂ + 2k₃ + k₄)/6<br>
+                xₙ₊₁ = xₙ + h
+            `;
+            container.appendChild(formulaBox);
+
+            // Show step-by-step for each iteration (skip initial condition)
+            for (let i = 1; i < results.length; i++) {
+                const prev = results[i - 1];
+                const curr = results[i];
+                const h = curr.x - prev.x;
+
+                const stepBox = document.createElement('div');
+                stepBox.className = 'step-box';
+
+                const x_n = prev.x;
+                const y_n = prev.y;
+                const k1 = curr.k1;
+                const k2 = curr.k2;
+                const k3 = curr.k3;
+                const k4 = curr.k4;
+
+                stepBox.innerHTML = `
+                    <div class="step-title">Step ${i}: Calculate y at x = ${curr.x.toFixed(4)}</div>
+                    
+                    <h3>Given Values:</h3>
+                    <div class="calculation-line">xₙ = ${x_n.toFixed(6)}</div>
+                    <div class="calculation-line">yₙ = ${y_n.toFixed(6)}</div>
+                    <div class="calculation-line">h = ${h.toFixed(6)}</div>
+                    <div class="calculation-line">f(x, y) = ${equation}</div>
+                    
+                    <h3>Calculate k₁:</h3>
+                    <div class="calculation-line">k₁ = h × f(${x_n.toFixed(6)}, ${y_n.toFixed(6)})</div>
+                    <div class="calculation-line">k₁ = ${h.toFixed(6)} × ${f(x_n, y_n).toFixed(6)}</div>
+                    <div class="calculation-line"><strong>k₁ = ${k1.toFixed(6)}</strong></div>
+                    
+                    <h3>Calculate k₂:</h3>
+                    <div class="calculation-line">k₂ = h × f(${x_n.toFixed(6)} + ${(h/2).toFixed(6)}, ${y_n.toFixed(6)} + ${(k1/2).toFixed(6)})</div>
+                    <div class="calculation-line">k₂ = h × f(${(x_n + h/2).toFixed(6)}, ${(y_n + k1/2).toFixed(6)})</div>
+                    <div class="calculation-line">k₂ = ${h.toFixed(6)} × ${f(x_n + h/2, y_n + k1/2).toFixed(6)}</div>
+                    <div class="calculation-line"><strong>k₂ = ${k2.toFixed(6)}</strong></div>
+                    
+                    <h3>Calculate k₃:</h3>
+                    <div class="calculation-line">k₃ = h × f(${x_n.toFixed(6)} + ${(h/2).toFixed(6)}, ${y_n.toFixed(6)} + ${(k2/2).toFixed(6)})</div>
+                    <div class="calculation-line">k₃ = h × f(${(x_n + h/2).toFixed(6)}, ${(y_n + k2/2).toFixed(6)})</div>
+                    <div class="calculation-line">k₃ = ${h.toFixed(6)} × ${f(x_n + h/2, y_n + k2/2).toFixed(6)}</div>
+                    <div class="calculation-line"><strong>k₃ = ${k3.toFixed(6)}</strong></div>
+                    
+                    <h3>Calculate k₄:</h3>
+                    <div class="calculation-line">k₄ = h × f(${x_n.toFixed(6)} + ${h.toFixed(6)}, ${y_n.toFixed(6)} + ${k3.toFixed(6)})</div>
+                    <div class="calculation-line">k₄ = h × f(${(x_n + h).toFixed(6)}, ${(y_n + k3).toFixed(6)})</div>
+                    <div class="calculation-line">k₄ = ${h.toFixed(6)} × ${f(x_n + h, y_n + k3).toFixed(6)}</div>
+                    <div class="calculation-line"><strong>k₄ = ${k4.toFixed(6)}</strong></div>
+                    
+                    <h3>Calculate yₙ₊₁:</h3>
+                    <div class="calculation-line">yₙ₊₁ = yₙ + (k₁ + 2k₂ + 2k₃ + k₄)/6</div>
+                    <div class="calculation-line">yₙ₊₁ = ${y_n.toFixed(6)} + (${k1.toFixed(6)} + 2(${k2.toFixed(6)}) + 2(${k3.toFixed(6)}) + ${k4.toFixed(6)})/6</div>
+                    <div class="calculation-line">yₙ₊₁ = ${y_n.toFixed(6)} + ${((k1 + 2*k2 + 2*k3 + k4)/6).toFixed(6)}</div>
+                    
+                    <div class="final-result">
+                        y(${curr.x.toFixed(6)}) = ${curr.y.toFixed(6)}
+                    </div>
+                `;
+
+                container.appendChild(stepBox);
+            }
+        }
+
+        function createChart(results) {
+            const ctx = document.getElementById('solutionChart').getContext('2d');
+
+            // Destroy previous chart if exists
+            if (chart) {
+                chart.destroy();
+            }
+
+            const xValues = results.map(r => r.x);
+            const yValues = results.map(r => r.y);
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: xValues,
+                    datasets: [{
+                        label: 'y(x)',
+                        data: yValues,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#667eea',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Solution Curve: y vs x',
+                            font: {
+                                size: 18,
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'x',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'y',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = '⚠️ Error: ' + message;
+            errorDiv.classList.add('show');
+            errorDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function clearAll() {
+            document.getElementById('equation').value = '';
+            document.getElementById('x0').value = '0';
+            document.getElementById('y0').value = '1';
+            document.getElementById('targetX').value = '1';
+            document.getElementById('h').value = '0.2';
+            document.getElementById('resultsSection').classList.remove('active');
+            document.getElementById('errorMessage').classList.remove('show');
+            
+            if (chart) {
+                chart.destroy();
+                chart = null;
+            }
+        }
+
+        // Allow Enter key to calculate
+        document.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                calculate();
+            }
+        });
+    </script>
+</body>
+</html>
+<a href="index.html">Home</a>
+<a href="gauss-elimination">Gauss Elimination</a>
+<a href="power_method.html">Power Method</a>
